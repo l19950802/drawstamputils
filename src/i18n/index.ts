@@ -239,6 +239,9 @@ const messages: Record<string, any> = {
         fontPlaceholder: '输入字体名称',
         fontWeightNormal: '正常',
         fontWeightBold: '粗体',
+        // 26.4.25 修复浏览器小错误👇
+        italic: '倾斜',
+        // 26.4.25 修复浏览器小错误👆
         fontWeight: {
           normal: '正常',
           bold: '粗体',
@@ -689,6 +692,9 @@ const messages: Record<string, any> = {
         english: 'English',
         japanese: '日语'
       }
+      // 26.4.25 修复浏览器小错误👇
+      ,loading: '加载中'
+      // 26.4.25 修复浏览器小错误👆
     },
     errors: {
       loadTemplateFailed: '加载模板文件失败，请检查文件格式是否正确',
@@ -1002,6 +1008,9 @@ const messages: Record<string, any> = {
         fontPlaceholder: 'Enter font name',
         fontWeightNormal: 'Normal',
         fontWeightBold: 'Bold',
+        // 26.4.25 修复浏览器小错误👇
+        italic: 'Italic',
+        // 26.4.25 修复浏览器小错误👆
         fontWeight: {
           normal: 'Normal',
           bold: 'Bold',
@@ -1493,6 +1502,9 @@ const messages: Record<string, any> = {
         english: 'English',
         japanese: 'Japanese'
       }
+      // 26.4.25 修复浏览器小错误👇
+      ,loading: 'loading...'
+      // 26.4.25 修复浏览器小错误👆
     },
     errors: {
       loadTemplateFailed: 'Failed to load template file, please check if the file format is correct',
@@ -1601,6 +1613,9 @@ const messages: Record<string, any> = {
         english: 'English',
         japanese: '日本語'
       }
+      // 26.4.25 修复浏览器小错误👇
+      ,loading: '読み込み中...'
+      // 26.4.25 修复浏览器小错误👆
     },
     auth: {
       login: 'ログイン',
@@ -1863,6 +1878,9 @@ const messages: Record<string, any> = {
         fontPlaceholder: 'フォント名を入力',
         fontWeightNormal: '標準',
         fontWeightBold: '太字',
+        // 26.4.25 修复浏览器小错误👇
+        italic: 'イタリック',
+        // 26.4.25 修复浏览器小错误👆
         fontWeight: {
           normal: '標準',
           bold: '太字',
@@ -1953,6 +1971,9 @@ const messages: Record<string, any> = {
 }
 
 const i18n = createI18n({
+  // 26.4.25 修复浏览器小错误👇
+  legacy: false, //关闭传统模式
+  // 26.4.25 修复浏览器小错误👆
   locale: 'zh', // 默认语言
   fallbackLocale: 'en', // 备用语言
   messages

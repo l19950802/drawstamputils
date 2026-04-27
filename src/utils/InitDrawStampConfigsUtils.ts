@@ -3,7 +3,10 @@ import { IAgingEffect, ICode, ICompany, IDrawImage, IDrawStampConfig, IDrawStar,
 export class InitDrawStampConfigsUtils {
 
     // 默认主色
-    private primaryColor: string = 'blue'
+    // private primaryColor: string = 'blue'
+    // 26.4.25 修复浏览器小错误👇
+    private primaryColor: string = '#0000FF'
+    // 26.4.25 修复浏览器小错误👆
 
     private ruler: IShowRuler = {
         showRuler: true,

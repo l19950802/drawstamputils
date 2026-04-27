@@ -234,6 +234,71 @@
     </div>
     
   </div>
+  
+  <!-- 26.4.26 模板组件👇 -->
+  <SelfTemplate
+    :defaultTemplates="defaultTemplates"
+    :currentTemplateIndex="currentTemplateIndex"
+    @load-template="loadSelectedTemplate"
+    @save-template="saveCurrentAsTemplate"
+    @updateTemplates="handleElementListUpdate"
+  />
+  <!-- 26.4.26 模板组件👆 -->
+
+  <!-- 26.4.25 增加模板组件👇 -->
+  <div class="template-bar">
+    <div class="template-bar-header">
+      <h4>📋 {{ t('stamp.template.select') }}</h4>
+      <div class="template-bar-actions">
+        <input type="text" class="template-search-input" placeholder="搜索模板名称或标签" v-model="templateSearchKeyword">
+        <button class="load-template-btn" @click="showTemplateDialog = true"> 
+          <span>📂</span>
+          加载模板文件
+        </button>
+        <!-- 使用模板弹窗组件 -->
+        <TemplateDialog
+          :show="showTemplateDialog"
+          :templates="defaultTemplates"
+          :currentIndex="currentTemplateIndex"
+          :drawStampUtils="drawStampUtils"
+          @close="showTemplateDialog = false"
+          @save="saveCurrentAsTemplate"
+          @select="loadSelectedTemplate"
+        />
+
+        <button class="save-template-btn" @click="saveCurrentAsTemplate">
+          <span>💾</span>
+          导出模板
+        </button>
+      </div>
+    </div>
+    <div class="template-list-horizontal">
+        <button class="toolbar-button" @click="showTemplateDialog = true">
+          <span class="button-icon">📋</span>
+          {{ t('stamp.template.open') }}
+        </button>
+    </div>
+    
+    <!-- 模板列表 -->
+    <div class="template-category">
+      <h4>{{ t('stamp.template.defaultTitle') }}</h4>
+      <div class="template-grid">
+        <div v-for="(template, index) in filteredTemplates" 
+            :key="'default-' + index" 
+            class="template-item"
+            :class="{ 'active': currentTemplateIndex === (-1 - index) }"
+              @click="onSelectTemplate(template)">
+          <div class="template-preview">
+            <img :src="template.preview" :alt="t('stamp.template.preview')" />
+          </div>
+          <div class="template-info">
+            <span class="template-name">{{ template.name }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- 26.4.25 增加模板组件👆 -->
 </template>
 
 <script setup lang="ts">
@@ -245,6 +310,39 @@ import { IDrawStampConfig } from '../../DrawStampTypes'
 import ElementList from './ElementList.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import { useStampStore } from '../../stores/stampStore'
+// 26.4.25 导入模板组件👇
+import SelfTemplate from '../SelfTemplate.vue'
+import stampTemplate1 from '../../assets/templates/stamp_template1.json'
+import stampTemplate2 from '../../assets/templates/stamp_template2.json'
+import EditorControls from '../../EditorControls.vue'
+import TemplateDialog from '../TemplateDialog.vue'
+import stampTemplate_self1 from '../../assets/templates/self/Lion_Circle.json'
+import stampTemplate_self2 from '../../assets/templates/self/三角形印章-类型2.json'
+import stampTemplate_self3 from '../../assets/templates/self/三角形印章.json'
+import stampTemplate_self4 from '../../assets/templates/self/书法印章.json'
+import stampTemplate_self5 from '../../assets/templates/self/作废印章.json'
+import stampTemplate_self6 from '../../assets/templates/self/内圈菱形.json'
+import stampTemplate_self7 from '../../assets/templates/self/出货印章.json'
+import stampTemplate_self8 from '../../assets/templates/self/原型印章.json'
+import stampTemplate_self9 from '../../assets/templates/self/受控印章.json'
+import stampTemplate_self10 from '../../assets/templates/self/圆形印章-样式1.json'
+import stampTemplate_self11 from '../../assets/templates/self/圣诞印章.json'
+import stampTemplate_self12 from '../../assets/templates/self/带图原型印章.json'
+import stampTemplate_self13 from '../../assets/templates/self/心形印章.json'
+import stampTemplate_self14 from '../../assets/templates/self/指纹印章.json'
+import stampTemplate_self15 from '../../assets/templates/self/指纹章.json'
+import stampTemplate_self16 from '../../assets/templates/self/有机印章-圆形.json'
+import stampTemplate_self17 from '../../assets/templates/self/有机印章-竖长.json'
+import stampTemplate_self18 from '../../assets/templates/self/树叶圆形印章.json'
+import stampTemplate_self19 from '../../assets/templates/self/检验日期.json'
+import stampTemplate_self20 from '../../assets/templates/self/矩形印章.json'
+import stampTemplate_self21 from '../../assets/templates/self/矩形竖向印章.json'
+import stampTemplate_self22 from '../../assets/templates/self/矩形虚线印章.json'
+import stampTemplate_self23 from '../../assets/templates/self/篆书印章.json'
+import stampTemplate_self24 from '../../assets/templates/self/粗边框模板.json'
+import stampTemplate_self25 from '../../assets/templates/self/菱形印章.json'
+import stampTemplate_self26 from '../../assets/templates/self/菱形印章2.json'
+// 26.4.25 导入模板组件👆
 
 const props = defineProps<{
   /** 传入的印章模板配置，用于初始化或联动 */
@@ -741,6 +839,47 @@ const handleCanvasClick = (event: MouseEvent) => {
         y >= textPath.bounds.y &&
         y <= textPath.bounds.y + textPath.bounds.height) {
       // 可以在这里添加点击文字的处理逻辑
+      // 打印文字信息
+      console.log('点击的文字:', textPath.text)
+      console.log('文字路径:', textPath.path)
+      console.log('文字边界:', textPath.bounds)
+      console.log('文字类型:', textPath.type)
+
+      // 根据文字类型处理点击
+      
+      /* 26.4.25 增加模板组件事件👇 */
+      if (textPath.type === 'company') {
+        const companyIndex = findCompanyIndexByText(textPath.text)
+        if (companyIndex !== -1) {
+          const editorControlsRef = editorControlsRef.value
+          if (editorControlsRef) {
+            editorControlsRef.scrollToCompanyText(companyIndex)
+          }
+        }
+      } else if (textPath.type === 'code') {
+        // 点击编码文字时，展开编码设置组
+        const editorControlsRef = editorControlsRef.value
+        if (editorControlsRef) {
+          editorControlsRef.scrollToCode()
+        }
+      } else if (textPath.type === 'stampType') {
+        // 点击印章类型文字时，展开印章类型设置组
+        const stampTypeIndex = findStampTypeIndexByText(textPath.text)
+        if (stampTypeIndex !== -1) {
+          const editorControlsRef = editorControlsRef.value
+          if (editorControlsRef) {
+            editorControlsRef.scrollToStampType(stampTypeIndex)
+          }
+        }
+      } else if (textPath.type === 'taxNumber') {
+        // 点击税号文字时，展开税号设置组
+        const editorControlsRef = editorControlsRef.value
+        if (editorControlsRef) {
+          editorControlsRef.scrollToTaxNumber()
+        }
+      }
+      /* 26.4.25 增加模板组件事件👆 */
+
       return
     }
   }
@@ -790,6 +929,13 @@ onMounted(async () => {
 
   window.addEventListener('mousemove', handleMouseMove)
   drawStampUtils?.canvas?.addEventListener('click', handleCanvasClick)
+
+  
+  /* 26.4.25 增加模板组件事件👇 */
+  // 加载模板列表，这里是预览的模板列表
+  loadTemplatesFromStorage(defaultTemplates)
+  /* 26.4.25 增加模板组件事件👆 */
+
 })
 
 // 在组件卸载时移除事件监听
@@ -797,6 +943,225 @@ onUnmounted(() => {
   window.removeEventListener('mousemove', handleMouseMove)
   drawStampUtils?.canvas?.removeEventListener('click', handleCanvasClick)
 })
+
+
+/* 26.4.25 增加模板组件事件👇 */
+// 添加模板弹窗控制
+const showTemplateDialog = ref(false)
+// 添加模板相关的类型定义
+interface Template {
+  name: string;
+  preview: string;
+  config: IDrawStampConfig;
+}
+// 添加默认模板的类型定义和数据
+const defaultTemplates: Template[] = [
+  {
+    name: '印章1',
+    preview: '',
+    config: stampTemplate1 as IDrawStampConfig
+  },{
+    name: '印章2',
+    preview: '',
+    config: stampTemplate2 as IDrawStampConfig
+  }
+  ,{
+    name: '自用印章1',
+    preview: '',
+    config: stampTemplate_self1 as IDrawStampConfig
+  },{
+    name: '自用印章2',
+    preview: '',
+    config: stampTemplate_self2 as IDrawStampConfig
+  },{
+    name: '自用印章3',
+    preview: '',
+    config: stampTemplate_self3 as IDrawStampConfig
+  },{
+    name: '自用印章4',
+    preview: '',
+    config: stampTemplate_self4 as IDrawStampConfig
+  },{
+    name: '自用印章5',
+    preview: '',
+    config: stampTemplate_self5 as IDrawStampConfig
+  },{
+    name: '自用印章6',
+    preview: '',
+    config: stampTemplate_self6 as IDrawStampConfig
+  },{
+    name: '自用印章7',
+    preview: '',
+    config: stampTemplate_self7 as IDrawStampConfig
+  },{
+    name: '自用印章8',
+    preview: '',
+    config: stampTemplate_self8 as IDrawStampConfig
+  },{
+    name: '自用印章9',
+    preview: '',
+    config: stampTemplate_self9 as IDrawStampConfig
+  },{
+    name: '自用印章10',
+    preview: '',
+    config: stampTemplate_self10 as IDrawStampConfig
+  },{
+    name: '自用印章11',
+    preview: '',
+    config: stampTemplate_self11 as IDrawStampConfig
+  },{
+    name: '自用印章12',
+    preview: '',
+    config: stampTemplate_self12 as IDrawStampConfig
+  },{
+    name: '自用印章13',
+    preview: '',
+    config: stampTemplate_self13 as IDrawStampConfig
+  },{
+    name: '自用印章14',
+    preview: '',
+    config: stampTemplate_self14 as IDrawStampConfig
+  },{
+    name: '自用印章15',
+    preview: '',
+    config: stampTemplate_self15 as IDrawStampConfig
+  },{
+    name: '自用印章16',
+    preview: '',
+    config: stampTemplate_self16 as IDrawStampConfig
+  },{
+    name: '自用印章17',
+    preview: '',
+    config: stampTemplate_self17 as IDrawStampConfig
+  },{
+    name: '自用印章18',
+    preview: '',
+    config: stampTemplate_self18 as IDrawStampConfig
+  },{
+    name: '自用印章19',
+    preview: '',
+    config: stampTemplate_self19 as IDrawStampConfig
+  },{
+    name: '自用印章20',
+    preview: '',
+    config: stampTemplate_self20 as IDrawStampConfig
+  },{
+    name: '自用印章21',
+    preview: '',
+    config: stampTemplate_self21 as IDrawStampConfig
+  },{
+    name: '自用印章22',
+    preview: '',
+    config: stampTemplate_self22 as IDrawStampConfig
+  },{
+    name: '自用印章23',
+    preview: '',
+    config: stampTemplate_self23 as IDrawStampConfig
+  },{
+    name: '自用印章24',
+    preview: '',
+    config: stampTemplate_self24 as IDrawStampConfig
+  },{
+    name: '自用印章25',
+    preview: '',
+    config: stampTemplate_self25 as IDrawStampConfig
+  },{
+    name: '自用印章26',
+    preview: '',
+    config: stampTemplate_self26 as IDrawStampConfig
+  }
+]
+// 添加模板相关的响应式数据
+const currentTemplateIndex = ref(-1)
+
+const editorControlsRef = ref<InstanceType<typeof EditorControls> | null>(null)
+// 加载模板，从模板弹窗选中模板，需要将模板的值设置到左边设置里面
+const loadSelectedTemplate = (template: Template) => {
+  try {
+    isDrawStampUtilsReady.value = false
+    // 绘制印章
+    drawStampUtils = new DrawStampUtils(stampCanvas.value, MM_PER_PIXEL)
+    drawStamp()
+    // 初始化所有字体选择器的预览
+    document.querySelectorAll('.font-select, .font-input').forEach((element) => {
+      if (element instanceof HTMLElement) {
+        updateFontPreview({ target: element } as unknown as Event);
+      }
+    });
+    isDrawStampUtilsReady.value = true
+    window.addEventListener('mousemove', handleMouseMove)
+    drawStampUtils?.canvas?.addEventListener('click', handleCanvasClick)
+
+    // 将选中的config进行设置
+    const newConfig = JSON.parse(JSON.stringify(template.config)) as IDrawStampConfig
+    newConfig.ruler.showRuler = true
+    newConfig.ruler.showFullRuler = true
+    newConfig.ruler.showSideRuler = true
+    newConfig.ruler.showCrossLine = true
+    newConfig.ruler.showCurrentPositionText = true
+    newConfig.ruler.showDashLine = true
+    newConfig.company.startAngle = template.config.company.startAngle
+    newConfig.company.rotateDirection = template.config.company.rotateDirection
+
+    drawStampUtils.setDrawConfigs(newConfig)
+    drawStamp()
+    // drawStampUtils.refreshStamp()
+    setTimeout(() => {
+      isDrawStampUtilsReady.value = true
+      console.log("refresh editor controls")
+      editorControlsRef.value?.restoreDrawConfigs()
+    }, 100)
+
+    // 更新当前选中的模板索引（使用负数表示默认模板）
+    currentTemplateIndex.value = -1 - defaultTemplates.findIndex(t => t === template)
+  } catch (error) {
+    console.error('加载默认模板失败:', error)
+    alert('加载默认模板失败')
+  }
+}
+// 查找文字对应的公司索引
+const findCompanyIndexByText = (text: string) => {
+  return drawStampUtils.getDrawConfigs().companyList.findIndex(
+    company => company.companyName.includes(text)
+  )
+}
+// 从本地存储加载模板列表
+const loadTemplatesFromStorage = (templateList: Template[]) => {
+  console.info(templateList.length)
+  // 生成默认模板的预览图
+  templateList.forEach(async (template) => {
+    // 临时创建一个 canvas 生成预览图
+    const tempCanvas = document.createElement('canvas')
+    tempCanvas.width = 500
+    tempCanvas.height = 500
+    const tempDrawStampUtils = new DrawStampUtils(tempCanvas, 8)
+    template.config.ruler.showRuler = false;
+    // 设置模板配置
+    tempDrawStampUtils.setDrawConfigs(template.config)
+    tempDrawStampUtils.refreshStamp()
+
+    // 生成预览图
+    template.preview = tempCanvas.toDataURL('image/png')
+  })
+}
+const onSelectTemplate = (template: Template) => {
+  loadSelectedTemplate(template)
+}
+// 增加搜索框事件
+const templateSearchKeyword = ref('')
+const filteredTemplates = computed(() => {
+  if (!templateSearchKeyword.value.trim()) {
+    // 无搜索词时返回全部模板
+    return defaultTemplates
+  }
+  const keyword = templateSearchKeyword.value.trim().toLowerCase()
+  // 匹配模板名称（忽略大小写）
+  return defaultTemplates.filter(template => 
+    template.name.toLowerCase().includes(keyword)
+  )
+})
+/* 26.4.25 增加模板组件事件👆 */
+
 </script>
 
 <style scoped>
@@ -1006,7 +1371,119 @@ onUnmounted(() => {
   .canvas-area {
     min-height: 400px;
   }
+
 }
+/* 26.4.25 增加模板组件样式👇 */
+
+/* 模板头 */
+.template-bar {
+    background: #fff;
+    border-top: 2px solid #e0e0e0;
+    padding: 20px;
+    flex-shrink: 0;
+    box-shadow: 0 -2px 12px #00000014;
+    display: flex;
+    flex-direction: column;
+}
+.template-bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e0e0e0;
+}
+.template-bar-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+.template-search-input {
+    width: 220px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid #d1d5db;
+    font-size: 13px;
+    outline: none;
+    transition: all .2s ease;
+}
+.load-template-btn {
+    padding: 8px 16px;
+    border: 1px solid #1890ff;
+    border-radius: 6px;
+    background: #fff;
+    color: #1890ff;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all .3s;
+}
+.save-template-btn {
+    padding: 8px 16px;
+    border: 1px solid #52c41a;
+    border-radius: 6px;
+    background: #fff;
+    color: #52c41a;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all .2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* 模板列表 */
+.template-list-horizontal{
+    display: grid;
+    gap: 16px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px 0;
+    scrollbar-width: thin;
+    scrollbar-color: #d0d0d0 #f5f5f5;
+    grid-template-columns: repeat(auto-fill,minmax(200px,1fr));
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  padding: 16px;
+  height: 400px;
+  overflow-y: auto;
+}
+.template-item {
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.template-item:hover {
+  border-color: #1890ff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.template-item.active {
+  border-color: #1890ff;
+  background-color: #e6f7ff;
+}
+
+.template-preview {
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 8px;
+}
+.template-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* 26.4.25 增加模板组件样式👆 */
 </style>
 
 
