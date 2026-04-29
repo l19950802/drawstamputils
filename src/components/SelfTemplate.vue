@@ -26,19 +26,40 @@
       </div>
     </div>
     <!-- 模板列表 -->
-    <div class="template-category">
-      <h4>{{ t('stamp.template.defaultTitle') }}</h4>
-      <div class="template-grid">
-        <div v-for="(template, index) in filteredTemplates" 
-            :key="'default-' + index" 
+    <div class="template-container">
+      <div 
+        class="template-category"
+        v-for="(items, categoryName) in categorizedTemplates"
+        :key="categoryName"
+      >
+        <!-- 折叠标题栏 -->
+        <div class="category-header" @click="toggleCategory(categoryName)">
+          <h4>
+            <span class="toggle-icon">
+              {{ foldedCategories.includes(categoryName) ? '+' : '-' }}
+            </span>
+            {{ categoryName }}
+          </h4>
+        </div>
+
+        <!-- 模板内容（折叠控制） -->
+        <div 
+          class="template-grid"
+          v-show="!foldedCategories.includes(categoryName)"
+        >
+          <div 
+            v-for="(template) in items" 
+            :key="template.name"
             class="template-item"
-            :class="{ 'active': getCurrenTemplatetIndex() === (-1 - index) }"
-              @click="onSelectTemplate(template)">
-          <div class="template-preview">
-            <img :src="template.preview" :alt="t('stamp.template.preview')" />
-          </div>
-          <div class="template-info">
-            <span class="template-name">{{ template.title??template.name }}</span>
+            :class="{ active: getCurrenTemplatetIndex() === -1 - getRealIndex(template) }"
+            @click="onSelectTemplate(template)"
+          >
+            <div class="template-preview">
+              <img :src="template.preview" alt="预览" />
+            </div>
+            <div class="template-info">
+              <span class="template-name">{{ template.title ?? template.name }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -71,7 +92,6 @@ interface Template {
 
 // 父类传递变量接口
 interface Props {
-  show: boolean
   templates?: Template[]
   currentIndex?: number
   drawStampUtils: any // 添加 drawStampUtils 属性
@@ -142,6 +162,35 @@ const defaultTemplates: Template[] = Object.entries(templateModules).map(([path,
     category: data.category??undefined
   }
 })
+// 存储【折叠的分类名称】
+const foldedCategories = ref<string[]>([])
+// 切换折叠/展开
+const toggleCategory = (categoryName: string) => {
+  const index = foldedCategories.value.indexOf(categoryName)
+  if (index > -1) {
+    // 已折叠 → 展开
+    foldedCategories.value.splice(index, 1)
+  } else {
+    // 已展开 → 折叠
+    foldedCategories.value.push(categoryName)
+  }
+}
+
+// 自动分组
+const categorizedTemplates = computed(() => {
+  const groups: Record<string, Template[]> = {}
+  filteredTemplates.value.forEach(tpl => {
+    const cat = tpl.category || t('stamp.template.defaultTitle')
+    if (!groups[cat]) groups[cat] = []
+    groups[cat].push(tpl)
+  })
+  return groups
+})
+
+// 获取真实索引（保证 active 正确）
+const getRealIndex = (tpl: Template) => {
+  return filteredTemplates.value.findIndex(item => item === tpl)
+}
 
 
 // 动态引用模板列表
@@ -277,13 +326,21 @@ const filteredTemplates = computed(() => {
       align-items: center;
       gap: 6px;
   }
+  
+  /* 模板分组标题 */
+  .template-category h4 {
+    cursor: pointer;
+    text-align: left;
+    color: #333;
+  }
+
   /* 模板列表 */
   .template-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 16px;
     padding: 16px;
-    height: 400px;
+    max-height: 400px;
     overflow-y: auto;
   }
   /* 模板框 */

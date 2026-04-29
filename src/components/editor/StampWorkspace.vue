@@ -238,7 +238,6 @@
    
   <!-- 26.4.26 单独模板组件👇 -->
   <SelfTemplate
-    :show="showTemplateDialog"
     :drawStampUtils="drawStampUtils"
     @save-template="saveCurrentAsTemplate"
     @updateTemplates="handleElementListUpdate"
@@ -857,8 +856,6 @@ onUnmounted(() => {
 
 
 /* 26.4.25 增加模板组件事件👇 */
-// 添加模板弹窗控制
-const showTemplateDialog = ref(false)
 // 添加模板相关的类型定义
 interface Template {
   name: string;
