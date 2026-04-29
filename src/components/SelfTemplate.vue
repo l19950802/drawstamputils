@@ -1,26 +1,44 @@
+<!-- 布局 -->
 <template>
-  <div class="template-panel">
+  <div class="template-bar">
     <div class="template-header">
-      <h3>{{ t('stamp.template.title') }}</h3>
-      <button class="add-template" @click="saveCurrentAsTemplate">
-        <span>+</span> {{ t('stamp.template.save') }}
-      </button>
+      <h4>📋 {{ t('stamp.template.select') }}</h4>
+      <div class="template-bar-actions">
+        <input type="text" class="template-search-input" placeholder="搜索模板名称或标签" v-model="templateSearchKeyword">
+        <button class="load-template-btn" @click="showTemplateDialog = true"> 
+          <span>📂</span>
+          加载模板文件
+        </button>
+        <!-- 使用模板弹窗组件 -->
+        <TemplateDialog
+          :show="showTemplateDialog"
+          :templates="getTemplates()"
+          :currentIndex="getCurrenTemplatetIndex()"
+          :drawStampUtils="drawStampUtils"
+          @close="showTemplateDialog = false"
+          @save="saveCurrentAsTemplate"
+          @select="onSelectTemplate"
+        />
+        <button class="save-template-btn" @click="saveCurrentAsTemplate">
+          <span>💾</span>
+          导出模板
+        </button>
+      </div>
     </div>
-    
-    <div class="template-list">
-      <!-- 默认模板 -->
-      <div class="template-category">
-        <h4>{{ t('stamp.template.defaultTitle') }}</h4>
-        <div v-for="(template, index) in defaultTemplates" 
-             :key="'default-' + index" 
-             class="template-item"
-             :class="{ 'active': currentTemplateIndex === (-1 - index) }"
-             @click="handleTemplateClick(template, index)">
+    <!-- 模板列表 -->
+    <div class="template-category">
+      <h4>{{ t('stamp.template.defaultTitle') }}</h4>
+      <div class="template-grid">
+        <div v-for="(template, index) in filteredTemplates" 
+            :key="'default-' + index" 
+            class="template-item"
+            :class="{ 'active': getCurrenTemplatetIndex() === (-1 - index) }"
+              @click="onSelectTemplate(template)">
           <div class="template-preview">
             <img :src="template.preview" :alt="t('stamp.template.preview')" />
           </div>
           <div class="template-info">
-            <span class="template-name">{{ t('stamp.template.name') }}: {{ template.name }}</span>
+            <span class="template-name">{{ template.title??template.name }}</span>
           </div>
         </div>
       </div>
@@ -28,41 +46,61 @@
   </div>
 </template>
 
+<!-- 脚本 -->
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { IDrawStampConfig } from '../DrawStampTypes'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, computed, Ref } from 'vue'
 import { DrawStampUtils } from '../DrawStampUtils'
-import stampTemplate1 from '../assets/templates/stamp_template1.json'
-import stampTemplate2 from '../assets/templates/stamp_template2.json'
-import stampTemplate3 from '../assets/templates/self/圣诞印章.json'
+import TemplateDialog from './TemplateDialog.vue'
+// 添加默认模板
+// import stampTemplate1 from '../assets/templates/stamp_template1.json'
+// import stampTemplate2 from '../assets/templates/stamp_template2.json'
+// 添加其他组件
 
 const { t } = useI18n()
 
+// 模板接口
 interface Template {
   name: string
   preview: string
   config: IDrawStampConfig
+  title?: string
+  category?: string
 }
 
-const props = defineProps<{
-  defaultTemplates: Template[]
-  currentTemplateIndex: number
-}>()
+// 父类传递变量接口
+interface Props {
+  show: boolean
+  templates?: Template[]
+  currentIndex?: number
+  drawStampUtils: any // 添加 drawStampUtils 属性
+}
 
+// 声明父类传递变量
+const props = defineProps<Props>()
+
+// 声明父类传递事件
 const emit = defineEmits<{
-  (e: 'loadTemplate', template: Template): void
   (e: 'saveTemplate'): void
   (e: 'updateTemplates', templates: Template[]): void
+  (e: 'select', templateList: Template[], template: Template, indexRef?: Ref<number>): void
 }>()
 
-const handleTemplateClick = (template: Template, index: number) => {
-  emit('loadTemplate', template)
-}
-
+// 保存事件复用父组件保存事件
 const saveCurrentAsTemplate = () => {
   emit('saveTemplate')
 }
+
+// 选择事件复用父组件选择事件
+const onSelectTemplate = (template: Template) => {
+  // 判断是否传入currentIndex，未传入则不传参，父类使用父类声明索引对象
+  emit('select',getTemplates(), template, props.currentIndex?undefined:currentTemplateIndex)
+}
+
+// 添加模板弹窗控制
+const showTemplateDialog = ref(false)
+
 
 // 生成模板预览图
 const generateTemplatePreview = async (template: Template) => {
@@ -85,28 +123,46 @@ const generateTemplatePreview = async (template: Template) => {
   template.preview = tempCanvas.toDataURL('image/png')
 }
 
+// 👇 自动批量导入所有模板（核心代码）
+// 批量导入所有模板
+const templateModules = import.meta.glob([
+  '../assets/templates/*.json',
+  '../assets/templates/self/*.json'
+], { eager: true })
 
-// 添加默认模板的类型定义和数据
-const defaultTemplates: Template[] = [
-  {
-    name: '印章1',
+const defaultTemplates: Template[] = Object.entries(templateModules).map(([path, module]) => {
+  const fileName = path.split('/').pop() || 'template'
+  const name = fileName.replace('.json', '')
+  const data = (module as { default: IDrawStampConfig }).default;
+  return {
+    name: name,
     preview: '',
-    config: stampTemplate1 as IDrawStampConfig
-  },{
-    name: '印章2',
-    preview: '',
-    config: stampTemplate2 as IDrawStampConfig
-  },{
-    name: '印章3',
-    preview: '',
-    config: stampTemplate3 as IDrawStampConfig
+    config: data,
+    title: data.title??undefined,
+    category: data.category??undefined
   }
-]
+})
+
+
+// 动态引用模板列表
+const getTemplates = () => {
+  return props.templates?props.templates:defaultTemplates
+}
+
+// 添加模板相关的响应式数据
+const currentTemplateIndex = ref(-1)
+// 动态获取索引
+const getCurrenTemplatetIndex = () => {
+  return props.currentIndex?props.currentIndex:currentTemplateIndex.value
+}
+
+
+// 模板选择事件
 
 // 从本地存储加载模板列表
 const loadTemplatesFromStorage = async () => {
   // 生成默认模板的预览图
-  await Promise.all(defaultTemplates.map(async (template) => {
+  await Promise.all(getTemplates().map(async (template) => {
     // 临时创建一个 canvas 生成预览图
     const tempCanvas = document.createElement('canvas')
     tempCanvas.width = 500
@@ -120,9 +176,9 @@ const loadTemplatesFromStorage = async () => {
     // 生成预览图
     template.preview = tempCanvas.toDataURL('image/png')
   }))
-  console.log("defaultTemplates", defaultTemplates)
+  console.log("defaultTemplates", getTemplates())
   setTimeout(() => {
-    emit('updateTemplates', defaultTemplates)
+    emit('updateTemplates', getTemplates())
   }, 500)
 }
 
@@ -130,99 +186,142 @@ const loadTemplatesFromStorage = async () => {
 onMounted(() => {
   loadTemplatesFromStorage()
 })
+
+
+// 增加搜索框事件
+const templateSearchKeyword = ref('')
+const filteredTemplates = computed(() => {
+  if (!templateSearchKeyword.value.trim()) {
+    // 无搜索词时返回全部模板
+    return getTemplates()
+  }
+  const keyword = templateSearchKeyword.value.trim().toLowerCase()
+  // 匹配模板名称（忽略大小写）
+  return getTemplates().filter(template => 
+    template.name.toLowerCase().includes(keyword)
+  )
+})
+
 </script>
 
+<!-- 样式 -->
 <style scoped>
-.template-panel {
-  width: 300px;
-  background: #fff;
-  border-left: 1px solid #eee;
-  display: flex;
-  flex-direction: column;
-  height: 80vh;
-}
 
-.template-header {
-  padding: 15px;
-  border-bottom: 1px solid #eee;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.template-header h3 {
-  margin: 0;
-  color: #333;
-}
-
-.add-template {
-  background: #4caf50;
-  color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.template-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 15px;
-  column-count: 2;
-  column-gap: 12px;
-}
-
-@media (max-width: 1440px) {
-  .template-list {
-    column-count: 1;
+  /* 模板区域 */
+  .template-bar {
+      background: #fff;
+      border-top: 2px solid #e0e0e0;
+      padding: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 -2px 12px #00000014;
+      display: flex;
+      flex-direction: column;
   }
-}
+  /* 模板区域头部 */
+  .template-bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e0e0e0;
+  }
+  /* 头部功能区 */
+  .template-bar-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+  }
+  
+  /* 标题 */
+  .template-header h4 {
+    margin: 0;
+    color: #333;
+  }
 
-.template-item {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  margin-bottom: 12px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  break-inside: avoid;
-  display: flex;
-  flex-direction: column;
-}
+  /* 搜索框 */
+  .template-search-input {
+      width: 220px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid #d1d5db;
+      font-size: 13px;
+      outline: none;
+      transition: all .2s ease;
+  }
+  /* 加载模板按钮 */
+  .load-template-btn {
+      padding: 8px 16px;
+      border: 1px solid #1890ff;
+      border-radius: 6px;
+      background: #fff;
+      color: #1890ff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all .3s;
+  }
+  /* 保存按钮 */
+  .save-template-btn {
+      padding: 8px 16px;
+      border: 1px solid #52c41a;
+      border-radius: 6px;
+      background: #fff;
+      color: #52c41a;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+  }
+  /* 模板列表 */
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    padding: 16px;
+    height: 400px;
+    overflow-y: auto;
+  }
+  /* 模板框 */
+  .template-item {
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    max-height: 200px;
+  }
+  /* 模板框鼠标悬浮 */
+  .template-item:hover {
+    border-color: #1890ff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+  /* 模板框选中 */
+  .template-item.active {
+    border-color: #1890ff;
+    background-color: #e6f7ff;
+  }
+  /* 模板预览 */
+  .template-preview {
+    width: 100%;
+    aspect-ratio: 1;
+    margin-bottom: 8px;
+  }
+  /* 模板预览图片 */
+  .template-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
 
-.template-item:hover {
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
-
-.template-item.active {
-  border-color: #4caf50;
-  box-shadow: 0 0 0 2px rgba(76,175,80,0.2);
-}
-
-.template-preview {
-  height: 150px;
-  overflow: hidden;
-  border-radius: 8px 8px 0 0;
-  background: #f5f5f5;
-}
-
-.template-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.template-info {
-  padding: 10px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.template-name {
-  font-size: 14px;
-  color: #333;
-}
+  /* 其他样式 */
+  @media (max-width: 1440px) {
+    .template-list {
+      column-count: 1;
+    }
+  }
 </style> 
